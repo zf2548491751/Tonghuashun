@@ -6,7 +6,7 @@
 
 ```powershell
 conda create -p E:\conda_envs\etf_quant python=3.12 -y
-& 'E:\conda_envs\etf_quant\python.exe' -m pip install akshare baostock pandas numpy matplotlib pytest pyyaml requests
+& 'E:\conda_envs\etf_quant\python.exe' -m pip install -r requirements.txt
 ```
 
 ## 2. 常用本地命令速查
