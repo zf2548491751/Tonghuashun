@@ -58,14 +58,15 @@ jobs:
 
       - name: Run Daily Paper Trading Cycle (or Preview Test)
         env:
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          BARK_PUSH_URL: ${{ secrets.BARK_PUSH_URL }}
+          # [TEMP MUTED] 临时关闭推送（保持云端定时记账运行），后续恢复时取消注释并移除 --no-push
+          # PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          # BARK_PUSH_URL: ${{ secrets.BARK_PUSH_URL }}
           TEST_PUSH: ${{ inputs.test_push }}
         run: |
           if [ "$TEST_PUSH" = "true" ]; then
-            python scripts/run_daily_paper.py --test
+            python scripts/run_daily_paper.py --test --no-push
           else
-            python scripts/run_daily_paper.py --once
+            python scripts/run_daily_paper.py --once --no-push
           fi
 
       - name: Checkpoint WAL & Upload etf_paper.db to Release live-db (and Friday 12-week backup)
