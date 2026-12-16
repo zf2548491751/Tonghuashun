@@ -1,0 +1,115 @@
+name: A-Share ETF Daily Paper Tracker
+
+on:
+  schedule:
+    # Mon-Fri 11:00 UTC == 19:00 Beijing Time (post-close BaoStock/AkShare data ready)
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      test_push:
+        description: "Send preview rebalance & weekly cards only (no DB writes)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: etf-paper-live-db
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  paper-track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 with pip cache
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install akshare baostock pandas numpy matplotlib pyyaml requests
+
+      - name: Ensure live-db Release exists & download etf_paper.db
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          if ! gh release view live-db >/dev/null 2>&1; then
+            gh release create live-db \
+              --title "Live ETF Paper Trading DB" \
+              --notes "Automated SQLite WAL database for A-share ETF paper trading (never committed to git)."
+          fi
+          if gh release download live-db -p "etf_paper.db" -D data --clobber >/dev/null 2>&1; then
+            echo "Downloaded existing data/etf_paper.db from Release live-db."
+            ls -lh data/etf_paper.db
+          else
+            echo "No existing etf_paper.db yet; will initialize fresh paper DB on first run."
+          fi
+
+      - name: Run Daily Paper Trading Cycle (or Preview Test)
+        env:
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          BARK_PUSH_URL: ${{ secrets.BARK_PUSH_URL }}
+          TEST_PUSH: ${{ inputs.test_push }}
+        run: |
+          if [ "$TEST_PUSH" = "true" ]; then
+            python scripts/run_daily_paper.py --test
+          else
+            python scripts/run_daily_paper.py --once
+          fi
+
+      - name: Checkpoint WAL & Upload etf_paper.db to Release live-db (and Friday 12-week backup)
+        if: inputs.test_push != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f data/etf_paper.db ]; then
+            echo "data/etf_paper.db does not exist; skipping upload."
+            exit 0
+          fi
+          python -c "
+          import sqlite3
+          conn = sqlite3.connect('data/etf_paper.db')
+          print('WAL checkpoint:', conn.execute('PRAGMA wal_checkpoint(TRUNCATE);').fetchall())
+          conn.close()
+          "
+          ls -lh data/etf_paper.db
+          gh release upload live-db data/etf_paper.db --clobber
+          echo "Uploaded updated etf_paper.db to Release live-db."
+
+          # Friday weekly anti-loss backup (retain latest 12 weeks / 84 days)
+          DOW_BJ=$(TZ='Asia/Shanghai' date +%u)
+          if [ "$DOW_BJ" = "5" ]; then
+            TODAY_BJ=$(TZ='Asia/Shanghai' date +%Y-%m-%d)
+            BAK_FILE="data/etf_paper_${TODAY_BJ}.db"
+            cp data/etf_paper.db "$BAK_FILE"
+            if ! gh release view db-backups >/dev/null 2>&1; then
+              gh release create db-backups \
+                --title "Weekly ETF Paper DB Backups" \
+                --notes "Automated 12-week rolling Friday backups of etf_paper.db."
+            fi
+            gh release upload db-backups "$BAK_FILE" --clobber
+            echo "Uploaded Friday backup: $BAK_FILE"
+
+            CUTOFF=$(date -u -d '84 days ago' +%Y-%m-%d)
+            ASSETS=$(gh release view db-backups --json assets -q '.assets[].name' || true)
+            for ASSET in $ASSETS; do
+              if [[ "$ASSET" =~ ^etf_paper_([0-9]{4}-[0-9]{2}-[0-9]{2})\.db$ ]]; then
+                ADATE="${BASH_REMATCH[1]}"
+                if [[ "$ADATE" < "$CUTOFF" ]]; then
+                  echo "Pruning expired weekly backup (>12w): $ASSET"
+                  gh release delete-asset db-backups "$ASSET" -y || true
+                fi
+              fi
+            done
+          fi

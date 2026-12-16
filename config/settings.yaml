@@ -1,0 +1,42 @@
+# 小资金 A 股 ETF 多资产轮动（2 年离线回测沙盒）配置文件
+# 严格锁定行业默认整数参数，严禁针对 2 年样本网格搜索调参
+
+universe:
+  risk_assets:
+    - symbol: "510300"
+      name: "沪深300ETF"
+      asset_class: "A股核心蓝筹宽基"
+    - symbol: "159915"
+      name: "创业板ETF"
+      asset_class: "A股高弹性成长"
+    - symbol: "513100"
+      name: "纳指ETF"
+      asset_class: "海外科技"
+    - symbol: "518880"
+      name: "黄金ETF"
+      asset_class: "避险硬资产"
+  safe_haven:
+    symbol: "511360"
+    name: "短融ETF"
+    asset_class: "防守避风港"
+
+dates:
+  fetch_start: "2024-08-01"      # 前约 4 个月专门用于 20日/60日指标冷启动热身（不计入收益）
+  eval_start: "2024-12-16"       # 近 2 年正式评估起点
+  eval_end: null                 # null = 自动取本地/接口最新已收盘交易日
+
+data_source:
+  db_path: "data/etf_market.db"
+  min_request_interval_sec: 0.6  # 礼貌限流 >= 0.5s
+
+backtest:
+  initial_capital: 10000.0       # 初始本金 10,000 元
+  fee_rate_one_way: 0.0005       # 单边 0.05%（双边千分之 1 / 0.1%，保守覆盖佣金与滑点）
+  lot_size: 100                  # A 股 ETF 最小交易单位 100 份（1 手）
+  risk_free_rate: 0.02           # 夏普比率无风险利率 2.0%
+
+strategy_params:
+  momentum_window: 20            # 20 日线性回归动量（固定默认整数）
+  ma_window: 20                  # 20 日简单移动平均线（固定默认整数）
+  vol_window: 60                 # 60 日波动率窗口（固定默认整数）
+  annual_trading_days: 250       # 年化交易日数

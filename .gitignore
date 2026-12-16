@@ -1,0 +1,25 @@
+# Python & IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Secrets & local environment
+.env
+.env.*
+
+# Runtime data artifacts (never commit DBs, CSVs, charts, or generated reports)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db.bak*
+data/*.csv
+data/*.png
+data/*.md
+data/*.json
+*.log
