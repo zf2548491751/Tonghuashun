@@ -37,7 +37,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install akshare baostock pandas numpy matplotlib pyyaml requests
+          python -m pip install -r requirements.txt
 
       - name: Ensure live-db Release exists & download etf_paper.db
         env:

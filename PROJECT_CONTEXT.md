@@ -124,6 +124,7 @@
 
 | 日期 | 版本 / 里程碑 | 变更摘要 | 测试状态 |
 | :--- | :--- | :--- | :---: |
+| 2026-12-16 | `v2.0.1-actions-deps` | 新增根目录 `requirements.txt`，统一维护 Actions 与本地环境依赖，并将 setup-python pip 缓存及依赖安装步骤改为从该清单读取，修复云端工作流因缺少依赖清单而提前失败的问题 | 11/11 PASSED |
 | 2026-12-16 | `v2.0-cloud-paper-tracker` | 完成阶段 2【云端自动纸面跟盘与微信推送系统】：新增物理隔离实时纸面库 `data/etf_paper.db`（7 张表）、`paper_db.py`/`paper_engine.py`/`notifier.py`/`scripts/run_daily_paper.py`、`.github/workflows/etf_paper_tracker.yml`（周一至周五 11:00 UTC / 19:00 BJ + Release `live-db` 持久化 + 周五 12 周备份）与 `README.md`；完整实现双纸面账户并行、5 只 ETF 到齐校验、同日重跑幂等、T+1 批次原子开盘撮合（最低 5 元佣金 + 100 份整手 + 过滤 0 股）、10% 缓冲带静默、节假日周报与推送去重 | 11/11 PASSED |
 | 2026-12-16 | `v1.2-docs` | 建立标准化双文档治理体系 `PROJECT_CONTEXT.md` 与 `AGENTS.md`，固化阶段 1 实证定调与 6 条红线，补齐 `.gitignore` 备份库忽略规则（未改动任何 `.py` 业务代码） | 7/7 PASSED |
 | 2026-12-16 | `v1.2-dual-core-audit` | 新增双周/月频触发与 `blend_weights` 双核合并逻辑及 `scripts/run_dual_core_test.py`，完成免五 vs 最低 5 元佣金双费率 5 年/2 年对比：锁定 `方法C_月频(10%缓冲)` 为主力方案（5 年低 5 元 +57.33%，仅 20 次调仓），并证伪 `组合AB` 降频路线（2022 熊市暴亏 -40%~-44%） | 7/7 PASSED |

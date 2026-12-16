@@ -1,0 +1,8 @@
+akshare
+baostock
+pandas
+numpy
+matplotlib
+pyyaml
+requests
+pytest
